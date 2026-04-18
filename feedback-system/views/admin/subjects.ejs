@@ -1,0 +1,118 @@
+<%- include('../partials/head') %>
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+
+  <div class="main-content">
+    <div class="top-header">
+      <div>
+        <div class="header-title">📚 Manage Subjects</div>
+        <div class="header-subtitle"><%= subjects.length %> subjects</div>
+      </div>
+      <div class="header-actions">
+        <button class="menu-toggle header-btn">☰</button>
+        <button class="btn btn-primary btn-sm" onclick="document.getElementById('create-modal').classList.add('open')">➕ Add Subject</button>
+      </div>
+    </div>
+
+    <div class="page-content fade-in">
+      <% if (success) { %><div class="alert alert-success" data-auto-dismiss="4000">✅ <%= success %></div><% } %>
+      <% if (error) { %><div class="alert alert-error" data-auto-dismiss="5000">❌ <%= error %></div><% } %>
+
+      <div class="glass-card">
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr><th>Name</th><th>Code</th><th>Department</th><th>Faculty</th><th>Year</th><th>Semester</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+              <% if (!subjects.length) { %>
+                <tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text-muted);">No subjects yet</td></tr>
+              <% } %>
+              <% subjects.forEach(s => { %>
+                <tr>
+                  <td style="font-weight:600;"><%= s.name %></td>
+                  <td><span class="badge badge-purple"><%= s.code %></span></td>
+                  <td><%= s.department %></td>
+                  <td><%= s.faculty?.name || '—' %></td>
+                  <td>Year <%= s.year %></td>
+                  <td>Sem <%= s.semester %></td>
+                  <td><span class="badge <%= s.isActive?'badge-green':'badge-red' %>"><%= s.isActive?'Active':'Inactive' %></span></td>
+                  <td>
+                    <button class="btn btn-sm btn-danger" onclick="confirmDelete('/admin/subjects/<%= s._id %>', 'Deactivate subject <%= s.name %>?')">🗑️</button>
+                  </td>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Create Subject Modal -->
+<div class="modal-overlay" id="create-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">➕ Add New Subject</span>
+      <span class="modal-close" onclick="document.getElementById('create-modal').classList.remove('open')">✕</span>
+    </div>
+    <form action="/admin/subjects" method="POST">
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Subject Name</label>
+          <input type="text" name="name" class="form-control" required placeholder="e.g. Data Structures">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Subject Code</label>
+          <input type="text" name="code" class="form-control" required placeholder="e.g. CS301">
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Department</label>
+          <select name="department" class="form-control" required>
+            <option value="">Select...</option>
+            <option>Computer Science</option>
+            <option>Electronics Engineering</option>
+            <option>Mechanical Engineering</option>
+            <option>Information Technology</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Assign Faculty</label>
+          <select name="faculty" class="form-control">
+            <option value="">Select Faculty (optional)</option>
+            <% faculties.forEach(f => { %><option value="<%= f._id %>"><%= f.name %></option><% }); %>
+          </select>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Year</label>
+          <select name="year" class="form-control" required>
+            <% for(let i=1;i<=4;i++) { %><option value="<%= i %>">Year <%= i %></option><% } %>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Semester</label>
+          <select name="semester" class="form-control" required>
+            <% for(let i=1;i<=8;i++) { %><option value="<%= i %>">Semester <%= i %></option><% } %>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="document.getElementById('create-modal').classList.remove('open')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create Subject</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+document.querySelector('.modal-overlay')?.addEventListener('click', (e) => {
+  if (e.target.classList.contains('modal-overlay')) e.target.classList.remove('open');
+});
+</script>
+
+<%- include('../partials/scripts') %>

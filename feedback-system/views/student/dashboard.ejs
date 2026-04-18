@@ -1,0 +1,151 @@
+<%- include('../partials/head') %>
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+
+  <div class="main-content">
+    <div class="top-header">
+      <div>
+        <div class="header-title">🏠 Student Dashboard</div>
+        <div class="header-subtitle">Welcome back, <%= user.name %>!</div>
+      </div>
+      <div class="header-actions">
+        <button class="menu-toggle header-btn">☰</button>
+        <a href="/student/feedback" class="btn btn-primary btn-sm">✏️ New Feedback</a>
+      </div>
+    </div>
+
+    <div class="page-content fade-in">
+      <% if (success) { %><div class="alert alert-success" data-auto-dismiss="4000">✅ <%= success %></div><% } %>
+      <% if (error) { %><div class="alert alert-error" data-auto-dismiss="5000">❌ <%= error %></div><% } %>
+
+      <!-- Stats — removed Approved & Pending cards -->
+      <div class="stats-grid">
+        <div class="stat-card purple">
+          <div class="stat-icon">💬</div>
+          <div class="stat-value" data-count="<%= stats.total %>">0</div>
+          <div class="stat-label">Total Submitted</div>
+        </div>
+        <div class="stat-card blue">
+          <div class="stat-icon">⭐</div>
+          <div class="stat-value" data-count="<%= stats.avgGiven %>">0</div>
+          <div class="stat-label">Avg Rating Given</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-icon">🏅</div>
+          <div class="stat-value" data-count="<%= user.badges ? user.badges.length : 0 %>">0</div>
+          <div class="stat-label">Badges Earned</div>
+        </div>
+        <div class="stat-card yellow">
+          <div class="stat-icon">🎓</div>
+          <div class="stat-value" style="font-size:16px;margin-top:6px;"><%= user.department || '—' %></div>
+          <div class="stat-label">Department</div>
+        </div>
+      </div>
+
+      <!-- Badges -->
+      <% if (user.badges && user.badges.length > 0) { %>
+        <div class="glass-card mb-3">
+          <div class="card-header">
+            <div class="card-title"><div class="icon">🏅</div> Your Achievement Badges</div>
+          </div>
+          <div class="card-body" style="display:flex;gap:14px;flex-wrap:wrap;">
+            <% user.badges.forEach(badge => { %>
+              <div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 22px;background:linear-gradient(135deg,rgba(108,99,255,0.15),rgba(67,233,123,0.08));border:1px solid rgba(108,99,255,0.2);border-radius:16px;text-align:center;transition:transform 0.2s;" onmouseover="this.style.transform='translateY(-4px)'" onmouseout="this.style.transform=''">
+                <div style="font-size:30px;"><%= badge.icon %></div>
+                <div style="font-size:12px;font-weight:700;color:var(--primary-light);"><%= badge.name %></div>
+                <div style="font-size:10px;color:var(--text-muted);"><%= new Date(badge.awardedAt).toLocaleDateString() %></div>
+              </div>
+            <% }); %>
+          </div>
+        </div>
+      <% } else { %>
+        <div class="glass-card mb-3" style="border-style:dashed;">
+          <div class="card-body" style="text-align:center;padding:22px;">
+            <div style="font-size:34px;margin-bottom:8px;">🏅</div>
+            <p style="font-size:13px;color:var(--text-muted);">Submit feedback to earn achievement badges!
+              <a href="/student/feedback" style="color:var(--primary-light);font-weight:600;">Submit now →</a>
+            </p>
+          </div>
+        </div>
+      <% } %>
+
+      <!-- My Submissions — status column removed -->
+      <div class="glass-card">
+        <div class="card-header">
+          <div class="card-title"><div class="icon">📋</div> My Submissions</div>
+          <span style="font-size:12px;color:var(--text-muted);"><%= feedbacks.length %> total</span>
+        </div>
+        <% if (feedbacks.length === 0) { %>
+          <div class="empty-state">
+            <div class="empty-icon">📭</div>
+            <h3>No feedback submitted yet</h3>
+            <p>Share your experience with your faculty</p>
+            <a href="/student/feedback" class="btn btn-primary mt-3">✏️ Submit First Feedback</a>
+          </div>
+        <% } else { %>
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>Faculty</th>
+                  <th>Subject</th>
+                  <th>Rating</th>
+                  <th>Sentiment</th>
+                  <th>Type</th>
+                  <th>Date</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% feedbacks.forEach(fb => { %>
+                  <tr>
+                    <td style="font-weight:600;"><%= fb.faculty?.name || 'N/A' %></td>
+                    <td>
+                      <div style="font-size:13px;"><%= fb.subject?.name || fb.subjectName %></div>
+                      <div style="font-size:10px;color:var(--text-muted);"><%= fb.subject?.code || '' %></div>
+                    </td>
+                    <td>
+                      <div style="display:flex;align-items:center;gap:6px;">
+                        <span style="font-size:20px;"><%= fb.emotion %></span>
+                        <strong style="color:var(--warning);"><%= fb.averageRating %>/5</strong>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="badge <%= fb.sentiment?.label === 'positive' ? 'badge-green' : fb.sentiment?.label === 'negative' ? 'badge-red' : 'badge-gray' %>">
+                        <%= fb.sentiment?.label === 'positive' ? '😊' : fb.sentiment?.label === 'negative' ? '😞' : '😐' %>
+                        <%= fb.sentiment?.label %>
+                      </span>
+                    </td>
+                    <td>
+                      <% if (fb.isAnonymous) { %>
+                        <span class="badge badge-purple">🔒 Anonymous</span>
+                      <% } else { %>
+                        <span class="badge badge-blue">👤 Public</span>
+                      <% } %>
+                    </td>
+                    <td>
+                      <div style="font-size:12px;color:var(--text-secondary);"><%= new Date(fb.createdAt).toLocaleDateString() %></div>
+                      <% if (fb.canEdit) { %>
+                        <div style="font-size:10px;color:var(--accent);">✏️ Editable until <%= new Date(fb.editDeadline).toLocaleString() %></div>
+                      <% } %>
+                    </td>
+                    <td>
+                      <% if (fb.canEdit) { %>
+                        <a href="/student/feedback/<%= fb._id %>/edit" class="btn btn-sm btn-warning">✏️ Edit</a>
+                      <% } else { %>
+                        <span style="font-size:11px;color:var(--text-muted);">🔒 Locked</span>
+                      <% } %>
+                    </td>
+                  </tr>
+                <% }); %>
+              </tbody>
+            </table>
+          </div>
+        <% } %>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/scripts') %>

@@ -1,0 +1,566 @@
+<%- include('../partials/head') %>
+
+<style>
+/* ── Role Selector Cards ── */
+.role-selector {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.role-card { position: relative; cursor: pointer; }
+.role-card input[type="radio"] { position: absolute; opacity: 0; width: 0; height: 0; }
+.role-card-body {
+  border: 2px solid var(--glass-border);
+  border-radius: 16px;
+  padding: 20px 10px 16px;
+  text-align: center;
+  background: rgba(255,255,255,0.04);
+  transition: all 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  user-select: none;
+}
+.role-card-body:hover {
+  border-color: rgba(108,99,255,0.45);
+  background: rgba(108,99,255,0.08);
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(108,99,255,0.15);
+}
+.role-card input:checked + .role-card-body {
+  border-color: var(--primary);
+  background: rgba(108,99,255,0.18);
+  box-shadow: 0 0 0 3px rgba(108,99,255,0.2), 0 10px 28px rgba(108,99,255,0.25);
+  transform: translateY(-5px) scale(1.04);
+}
+.role-card-icon {
+  font-size: 34px;
+  display: block;
+  margin-bottom: 8px;
+  transition: transform 0.3s ease;
+}
+.role-card input:checked + .role-card-body .role-card-icon { transform: scale(1.18); }
+.role-card-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  display: block;
+  margin-bottom: 3px;
+}
+.role-card input:checked + .role-card-body .role-card-label { color: var(--primary-light); }
+.role-card-desc { font-size: 10px; color: var(--text-muted); display: block; line-height: 1.4; }
+.role-check {
+  position: absolute;
+  top: 8px; right: 8px;
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: var(--primary);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; color: white; font-weight: 800;
+  opacity: 0; transform: scale(0);
+  transition: all 0.25s cubic-bezier(0.34,1.56,0.64,1);
+}
+.role-card input:checked ~ .role-check { opacity: 1; transform: scale(1); }
+
+/* ── Sliding sections ── */
+.fields-section {
+  overflow: hidden;
+  max-height: 0;
+  opacity: 0;
+  transition: max-height 0.45s ease, opacity 0.3s ease, margin 0.3s ease;
+  margin-top: 0;
+}
+.fields-section.visible {
+  max-height: 900px;
+  opacity: 1;
+  margin-top: 0;
+}
+
+/* ── Role info banner ── */
+.role-banner {
+  display: none;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  margin-bottom: 16px;
+  border: 1px solid;
+  font-size: 13px;
+}
+.role-banner.show { display: flex; }
+.role-banner.student { background: rgba(67,233,123,0.08); border-color: rgba(67,233,123,0.25); color: #43e97b; }
+.role-banner.faculty { background: rgba(0,180,219,0.08); border-color: rgba(0,180,219,0.25); color: #00b4db; }
+.role-banner.admin   { background: rgba(247,201,72,0.08); border-color: rgba(247,201,72,0.25); color: #f7c948; }
+
+/* ── Progress steps ── */
+.reg-steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  margin-bottom: 24px;
+}
+.reg-step {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 11px; font-weight: 600;
+  color: var(--text-muted);
+  transition: color 0.3s;
+}
+.reg-step.active { color: var(--primary-light); }
+.reg-step.done   { color: var(--accent); }
+.step-dot {
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  border: 2px solid var(--glass-border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 800;
+  transition: all 0.3s ease;
+  flex-shrink: 0;
+}
+.reg-step.active .step-dot { border-color: var(--primary); background: rgba(108,99,255,0.2); color: var(--primary-light); }
+.reg-step.done   .step-dot { border-color: var(--accent);  background: rgba(67,233,123,0.2);  color: var(--accent); }
+.step-line {
+  width: 44px; height: 2px;
+  background: var(--glass-border);
+  flex-shrink: 0;
+  transition: background 0.4s ease;
+}
+.step-line.done { background: linear-gradient(90deg, var(--accent), rgba(67,233,123,0.3)); }
+
+/* ── Password strength ── */
+.pwd-strength-wrap { margin-top: 6px; }
+.pwd-strength-track { height: 4px; border-radius: 4px; background: rgba(255,255,255,0.07); overflow: hidden; }
+.pwd-strength-bar   { height: 100%; border-radius: 4px; width: 0%; transition: width 0.35s ease, background 0.35s ease; }
+.pwd-strength-txt   { font-size: 10px; font-weight: 700; margin-top: 3px; transition: color 0.3s; }
+
+/* ── Section heading ── */
+.section-heading {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--text-muted);
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.section-heading::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--glass-border);
+}
+</style>
+
+<div class="auth-page" style="padding:24px 20px;">
+  <div class="auth-card" style="max-width:540px; padding:36px 36px 32px;">
+
+    <!-- Logo -->
+    <div class="auth-logo">
+      <div class="logo-circle">🎓</div>
+      <h1>Create Account</h1>
+      <p>Join the Student Feedback Management System</p>
+    </div>
+
+    <!-- Progress Steps -->
+    <div class="reg-steps">
+      <div class="reg-step active" id="step-1"><div class="step-dot">1</div><span>Role</span></div>
+      <div class="step-line" id="line-1"></div>
+      <div class="reg-step" id="step-2"><div class="step-dot">2</div><span>Details</span></div>
+      <div class="step-line" id="line-2"></div>
+      <div class="reg-step" id="step-3"><div class="step-dot">3</div><span>Security</span></div>
+    </div>
+
+    <!-- Error Alert -->
+    <% if (error) { %>
+      <div class="alert alert-error" data-auto-dismiss="7000">❌ <%= error %></div>
+    <% } %>
+
+    <form action="/auth/register" method="POST" id="reg-form" novalidate>
+
+      <!-- ══════════════════════════════
+           STEP 1 — ROLE SELECTION
+      ══════════════════════════════ -->
+      <div class="section-heading">Select your role</div>
+
+      <div class="role-selector">
+        <label class="role-card">
+          <input type="radio" name="role" value="student" id="role-student">
+          <div class="role-card-body">
+            <span class="role-card-icon">🎓</span>
+            <span class="role-card-label">Student</span>
+            <span class="role-card-desc">Submit feedback &amp; track responses</span>
+          </div>
+          <div class="role-check">✓</div>
+        </label>
+
+        <label class="role-card">
+          <input type="radio" name="role" value="faculty" id="role-faculty">
+          <div class="role-card-body">
+            <span class="role-card-icon">👨‍🏫</span>
+            <span class="role-card-label">Faculty</span>
+            <span class="role-card-desc">View ratings &amp; analytics</span>
+          </div>
+          <div class="role-check">✓</div>
+        </label>
+
+        <label class="role-card">
+          <input type="radio" name="role" value="admin" id="role-admin">
+          <div class="role-card-body">
+            <span class="role-card-icon">🔑</span>
+            <span class="role-card-label">Admin</span>
+            <span class="role-card-desc">Manage users &amp; system</span>
+          </div>
+          <div class="role-check">✓</div>
+        </label>
+      </div>
+
+      <div id="role-error" class="form-error" style="display:none;margin-bottom:14px;">⚠️ Please select a role to continue</div>
+
+      <!-- Role info banners -->
+      <div class="role-banner student" id="banner-student">🎓 <span><strong>Student account:</strong> Submit feedback for your faculty and earn achievement badges.</span></div>
+      <div class="role-banner faculty" id="banner-faculty">👨‍🏫 <span><strong>Faculty account:</strong> View student feedback, track your performance trends and AI insights.</span></div>
+      <div class="role-banner admin"   id="banner-admin">🔑 <span><strong>Admin account:</strong> Full system access. Requires a valid admin access code.</span></div>
+
+      <!-- ══════════════════════════════
+           STEP 2 — COMMON DETAILS
+      ══════════════════════════════ -->
+      <div class="fields-section" id="section-common">
+        <div class="divider" style="margin:16px 0 20px;"></div>
+        <div class="section-heading">Personal information</div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Full Name <span style="color:var(--danger)">*</span></label>
+            <input type="text" name="name" id="field-name" class="form-control"
+              placeholder="Your full name" minlength="2" autocomplete="name">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email Address <span style="color:var(--danger)">*</span></label>
+            <input type="email" name="email" id="field-email" class="form-control"
+              placeholder="you@example.com" autocomplete="email">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Department <span style="color:var(--danger)">*</span></label>
+          <select name="department" id="field-dept" class="form-control">
+            <option value="">— Select Department —</option>
+            <option>Computer Science</option>
+            <option>Electronics Engineering</option>
+            <option>Mechanical Engineering</option>
+            <option>Information Technology</option>
+            <option>Civil Engineering</option>
+            <option>Mathematics</option>
+            <option>Physics</option>
+            <option>Administration</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════
+           STUDENT-SPECIFIC FIELDS
+      ══════════════════════════════ -->
+      <div class="fields-section" id="section-student">
+        <div class="section-heading" style="margin-top:4px;">Student details</div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Roll Number</label>
+            <!-- UNIQUE name: studentRollNumber -->
+            <input type="text" name="studentRollNumber" id="field-roll" class="form-control"
+              placeholder="e.g. CS2021001">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Current Year</label>
+            <select name="year" id="field-year" class="form-control">
+              <option value="">Select Year</option>
+              <option value="1">1st Year</option>
+              <option value="2">2nd Year</option>
+              <option value="3">3rd Year</option>
+              <option value="4">4th Year</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════
+           FACULTY-SPECIFIC FIELDS
+      ══════════════════════════════ -->
+      <div class="fields-section" id="section-faculty">
+        <div class="section-heading" style="margin-top:4px;">Faculty details</div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Designation <span style="color:var(--danger)">*</span></label>
+            <select name="designation" id="field-desig" class="form-control">
+              <option value="">Select Designation</option>
+              <option>Professor</option>
+              <option>Associate Professor</option>
+              <option>Assistant Professor</option>
+              <option>Lecturer</option>
+              <option>Lab Instructor</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Employee ID</label>
+            <!-- UNIQUE name: employeeId -->
+            <input type="text" name="employeeId" id="field-empid" class="form-control"
+              placeholder="e.g. FAC2021001">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Subjects You Teach</label>
+          <input type="text" name="subjects" id="field-subjects" class="form-control"
+            placeholder="e.g. Data Structures, Algorithms, DBMS">
+          <div class="form-hint">Separate multiple subjects with commas</div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════
+           ADMIN-SPECIFIC FIELDS
+      ══════════════════════════════ -->
+      <div class="fields-section" id="section-admin">
+        <div class="section-heading" style="margin-top:4px;">Admin verification</div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Admin Access Code <span style="color:var(--danger)">*</span></label>
+            <input type="password" name="adminCode" id="field-admincode" class="form-control"
+              placeholder="Enter admin code" autocomplete="off">
+            <div class="form-hint">🔒 Contact the system admin for this code</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Designation</label>
+            <!-- UNIQUE name: adminDesignation -->
+            <input type="text" name="adminDesignation" id="field-admin-desig" class="form-control"
+              placeholder="e.g. HOD / Principal">
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════
+           STEP 3 — PASSWORD
+      ══════════════════════════════ -->
+      <div class="fields-section" id="section-password">
+        <div class="divider" style="margin:16px 0 20px;"></div>
+        <div class="section-heading">Set your password</div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Password <span style="color:var(--danger)">*</span></label>
+            <input type="password" name="password" id="pwd" class="form-control"
+              placeholder="Min 6 characters" minlength="6" autocomplete="new-password">
+            <div class="pwd-strength-wrap">
+              <div class="pwd-strength-track"><div class="pwd-strength-bar" id="pwd-bar"></div></div>
+              <div class="pwd-strength-txt" id="pwd-label"></div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Confirm Password <span style="color:var(--danger)">*</span></label>
+            <input type="password" name="confirmPassword" id="cpwd" class="form-control"
+              placeholder="Repeat password" autocomplete="new-password">
+            <div id="pwd-match" style="font-size:11px;margin-top:5px;font-weight:600;min-height:16px;"></div>
+          </div>
+        </div>
+
+        <!-- Summary pill -->
+        <div id="reg-summary" style="display:none;padding:12px 16px;border-radius:12px;background:rgba(108,99,255,0.09);border:1px solid rgba(108,99,255,0.22);margin-bottom:16px;">
+          <div style="font-size:10px;text-transform:uppercase;letter-spacing:0.8px;color:var(--text-muted);margin-bottom:6px;">Registering as</div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span id="sum-icon"  style="font-size:22px;"></span>
+            <span id="sum-role"  style="font-size:14px;font-weight:800;color:var(--primary-light);"></span>
+            <span id="sum-dept"  style="font-size:12px;color:var(--text-muted);"></span>
+          </div>
+        </div>
+
+        <div id="pwd-error"   class="form-error" style="display:none;margin-bottom:10px;">⚠️ Passwords do not match</div>
+        <div id="admin-err"   class="form-error" style="display:none;margin-bottom:10px;">⚠️ Admin access code is required</div>
+
+        <button type="submit" class="btn btn-primary btn-full btn-lg" id="reg-btn">
+          🚀 Create Account
+        </button>
+      </div>
+
+    </form>
+
+    <div class="auth-divider" style="margin-top:20px;">or</div>
+    <div style="text-align:center;font-size:13px;color:var(--text-muted);">
+      Already have an account?
+      <a href="/auth/login" style="color:var(--primary-light);font-weight:600;">Sign In</a>
+    </div>
+
+  </div><!-- /.auth-card -->
+</div><!-- /.auth-page -->
+
+<script>
+const roleInfo = {
+  student: { icon: '🎓', label: 'Student' },
+  faculty: { icon: '👨‍🏫', label: 'Faculty' },
+  admin:   { icon: '🔑', label: 'Admin'   }
+};
+
+let currentRole = null;
+
+// ── Role radio change ──
+document.querySelectorAll('input[name="role"]').forEach(radio => {
+  radio.addEventListener('change', function() {
+    currentRole = this.value;
+    document.getElementById('role-error').style.display = 'none';
+    onRoleChange(currentRole);
+  });
+});
+
+function onRoleChange(role) {
+  // Show/hide banners
+  ['student','faculty','admin'].forEach(r => {
+    const b = document.getElementById('banner-' + r);
+    if (b) { b.classList.toggle('show', r === role); }
+  });
+
+  // Show common + password sections for every role
+  show('section-common');
+  show('section-password');
+
+  // Role-specific
+  toggle('section-student', role === 'student');
+  toggle('section-faculty', role === 'faculty');
+  toggle('section-admin',   role === 'admin');
+
+  // Update step indicator
+  markStep(1, 'done');
+  markStep(2, 'active');
+  markLine(1, 'done');
+
+  updateSummary();
+}
+
+function show(id)   { document.getElementById(id)?.classList.add('visible'); }
+function toggle(id, vis) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  vis ? el.classList.add('visible') : el.classList.remove('visible');
+}
+
+function markStep(n, cls) {
+  const el = document.getElementById('step-' + n);
+  if (!el) return;
+  el.classList.remove('active','done');
+  if (cls) el.classList.add(cls);
+}
+function markLine(n, cls) {
+  const el = document.getElementById('line-' + n);
+  if (!el) return;
+  el.classList.remove('done');
+  if (cls) el.classList.add(cls);
+}
+
+function updateSummary() {
+  if (!currentRole) return;
+  const dept = document.getElementById('field-dept')?.value || '';
+  const cfg  = roleInfo[currentRole];
+  document.getElementById('sum-icon').textContent  = cfg.icon;
+  document.getElementById('sum-role').textContent  = cfg.label;
+  document.getElementById('sum-dept').textContent  = dept ? '· ' + dept : '';
+  document.getElementById('reg-summary').style.display = 'block';
+}
+
+document.getElementById('field-dept')?.addEventListener('change', updateSummary);
+
+// ── Password strength ──
+document.getElementById('pwd')?.addEventListener('input', function() {
+  const v   = this.value;
+  const bar = document.getElementById('pwd-bar');
+  const lbl = document.getElementById('pwd-label');
+  let score = 0;
+  if (v.length >= 6)           score++;
+  if (v.length >= 10)          score++;
+  if (/[A-Z]/.test(v))         score++;
+  if (/[0-9]/.test(v))         score++;
+  if (/[^A-Za-z0-9]/.test(v))  score++;
+
+  const levels = [
+    { w:'20%',  bg:'#ff4757', txt:'Very Weak'   },
+    { w:'40%',  bg:'#ff6b81', txt:'Weak'        },
+    { w:'60%',  bg:'#f7c948', txt:'Fair'        },
+    { w:'80%',  bg:'#43e97b', txt:'Strong'      },
+    { w:'100%', bg:'#38f9d7', txt:'Very Strong' },
+  ];
+  const lvl = levels[Math.min(score, 4)];
+  bar.style.width      = v ? lvl.w  : '0%';
+  bar.style.background = v ? lvl.bg : '';
+  lbl.textContent      = v ? lvl.txt : '';
+  lbl.style.color      = lvl.bg;
+
+  checkMatch();
+  // Advance steps when password is typed
+  if (v.length >= 6) {
+    markStep(2, 'done'); markLine(2, 'done'); markStep(3, 'active');
+  } else {
+    markStep(2, 'active'); markLine(2, ''); markStep(3, '');
+  }
+});
+
+// ── Confirm password match ──
+document.getElementById('cpwd')?.addEventListener('input', checkMatch);
+function checkMatch() {
+  const p = document.getElementById('pwd')?.value  || '';
+  const c = document.getElementById('cpwd')?.value || '';
+  const el = document.getElementById('pwd-match');
+  if (!c || !el) return;
+  el.textContent  = p === c ? '✅ Passwords match' : '❌ Does not match';
+  el.style.color  = p === c ? 'var(--accent)' : 'var(--danger)';
+}
+
+// ── Form submit validation ──
+document.getElementById('reg-form').addEventListener('submit', function(e) {
+  // Must select a role
+  if (!currentRole) {
+    e.preventDefault();
+    document.getElementById('role-error').style.display = 'block';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+
+  const name  = (document.getElementById('field-name')?.value  || '').trim();
+  const email = (document.getElementById('field-email')?.value || '').trim();
+  const pwd   = document.getElementById('pwd')?.value  || '';
+  const cpwd  = document.getElementById('cpwd')?.value || '';
+
+  if (!name || !email) {
+    e.preventDefault();
+    Toast.error('Missing Fields', 'Name and email are required');
+    return;
+  }
+  if (!pwd || pwd.length < 6) {
+    e.preventDefault();
+    Toast.error('Weak Password', 'Password must be at least 6 characters');
+    return;
+  }
+  if (pwd !== cpwd) {
+    e.preventDefault();
+    document.getElementById('pwd-error').style.display = 'block';
+    return;
+  }
+  document.getElementById('pwd-error').style.display = 'none';
+
+  if (currentRole === 'admin') {
+    const code = (document.getElementById('field-admincode')?.value || '').trim();
+    if (!code) {
+      e.preventDefault();
+      document.getElementById('admin-err').style.display = 'block';
+      Toast.error('Admin Code Required', 'Please enter the admin access code');
+      return;
+    }
+  }
+
+  // All good — show spinner
+  const btn = document.getElementById('reg-btn');
+  btn.innerHTML = '<span class="spinner"></span> Creating Account...';
+  btn.disabled  = true;
+});
+
+// Restore button on back nav
+window.addEventListener('pageshow', () => {
+  const btn = document.getElementById('reg-btn');
+  if (btn) { btn.innerHTML = '🚀 Create Account'; btn.disabled = false; }
+});
+</script>
+
+<%- include('../partials/scripts') %>

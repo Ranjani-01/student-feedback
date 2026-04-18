@@ -1,0 +1,299 @@
+<%- include('../partials/head') %>
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+
+  <div class="main-content">
+    <div class="top-header">
+      <div>
+        <div class="header-title">📈 Analytics</div>
+        <div class="header-subtitle">Comprehensive performance insights</div>
+      </div>
+      <div class="header-actions">
+        <button class="menu-toggle header-btn">☰</button>
+        <a href="/admin/reports" class="btn btn-primary btn-sm">📥 Download PDF</a>
+      </div>
+    </div>
+
+    <div class="page-content fade-in">
+
+      <!-- Faculty Rankings Table -->
+      <div class="glass-card mb-3">
+        <div class="card-header">
+          <div class="card-title"><div class="icon">🏆</div> Faculty Performance Rankings</div>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Faculty</th>
+                <th>Department</th>
+                <th>Avg Rating</th>
+                <th>Teaching</th>
+                <th>Communication</th>
+                <th>Reviews</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% if (facultyStats.length === 0) { %>
+                <tr><td colspan="8" style="text-align:center;padding:30px;color:var(--text-muted);">No data yet</td></tr>
+              <% } %>
+              <% facultyStats.forEach((f, i) => { %>
+                <tr>
+                  <td>
+                    <span style="font-weight:800;color:<%= i===0?'#f7c948':i===1?'#a0aec0':i===2?'#c57e3c':'var(--text-muted)' %>">
+                      <%= i===0?'🥇':i===1?'🥈':i===2?'🥉':`#${i+1}` %>
+                    </span>
+                  </td>
+                  <td style="font-weight:600;"><%= f.name %></td>
+                  <td><span class="badge badge-gray"><%= f.department %></span></td>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                      <div class="progress-bar-wrap" style="width:80px;">
+                        <div class="progress-bar" style="width:<%= (f.avgRating/5)*100 %>%;background:<%= f.avgRating>=4?'linear-gradient(90deg,#43e97b,#38f9d7)':f.avgRating>=3?'linear-gradient(90deg,#f7c948,#f9a825)':'linear-gradient(90deg,#ff4757,#ff6b81)' %>"></div>
+                      </div>
+                      <strong style="color:var(--warning);">⭐ <%= f.avgRating %></strong>
+                    </div>
+                  </td>
+                  <td><span class="badge <%= f.avgTeaching>=4?'badge-green':f.avgTeaching>=3?'badge-yellow':'badge-red' %>"><%= f.avgTeaching %></span></td>
+                  <td><span class="badge <%= f.avgComm>=4?'badge-green':f.avgComm>=3?'badge-yellow':'badge-red' %>"><%= f.avgComm %></span></td>
+                  <td style="color:var(--text-muted)"><%= f.count %></td>
+                  <td>
+                    <span class="badge <%= f.avgRating>=4?'badge-green':f.avgRating>=3?'badge-yellow':'badge-red' %>">
+                      <%= f.avgRating>=4?'✅ Excellent':f.avgRating>=3?'🟡 Average':'⚠️ Needs Work' %>
+                    </span>
+                  </td>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid-2 mb-3">
+        <!-- Faculty Bar Chart -->
+        <div class="glass-card">
+          <div class="card-header">
+            <div class="card-title"><div class="icon">📊</div> Faculty Ratings Chart</div>
+          </div>
+          <div class="card-body">
+            <canvas id="facultyChart" height="240"></canvas>
+          </div>
+        </div>
+
+        <!-- Department Pie Chart -->
+        <div class="glass-card">
+          <div class="card-header">
+            <div class="card-title"><div class="icon">🏛️</div> Department Performance</div>
+          </div>
+          <div class="card-body">
+            <canvas id="deptChart" height="240"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subject Heatmap -->
+      <div class="glass-card mb-3">
+        <div class="card-header">
+          <div class="card-title"><div class="icon">🌡️</div> Subject Performance Heatmap</div>
+          <span class="badge badge-purple">Problems highlighted</span>
+        </div>
+        <div class="card-body">
+          <% if (subjectHeatmap.length === 0) { %>
+            <div class="empty-state"><div class="empty-icon">📚</div><p>No subject data available</p></div>
+          <% } else { %>
+            <div class="heatmap-grid">
+              <% subjectHeatmap.forEach(s => {
+                const pct = (s._id ? (s.avgRating/5)*100 : 0);
+                const color = s.avgRating >= 4 ? 'linear-gradient(90deg,#43e97b,#38f9d7)' :
+                              s.avgRating >= 3 ? 'linear-gradient(90deg,#f7c948,#f9a825)' :
+                              'linear-gradient(90deg,#ff4757,#ff6b81)';
+              %>
+                <div class="heatmap-row">
+                  <div class="heatmap-label"><%= s._id || 'Unknown' %></div>
+                  <div class="heatmap-bar-wrap">
+                    <div class="heatmap-bar" style="width:<%= pct %>%;background:<%= color %>;">
+                      ⭐ <%= s.avgRating?.toFixed(2) %>
+                    </div>
+                  </div>
+                  <span style="font-size:11px;color:var(--text-muted);width:50px;text-align:right;"><%= s.count %> fb</span>
+                </div>
+              <% }); %>
+            </div>
+          <% } %>
+        </div>
+      </div>
+
+      <!-- Faculty Comparison Tool -->
+      <div class="glass-card mb-3">
+        <div class="card-header">
+          <div class="card-title"><div class="icon">⚖️</div> Faculty Comparison Tool</div>
+          <span class="badge badge-blue">Novel Feature</span>
+        </div>
+        <div class="card-body">
+          <div style="display:flex;gap:12px;align-items:flex-end;margin-bottom:20px;flex-wrap:wrap;">
+            <div class="form-group" style="flex:1;min-width:160px;margin-bottom:0;">
+              <label class="form-label">Faculty 1</label>
+              <select id="compare-f1" class="form-control">
+                <option value="">Select Faculty</option>
+                <% faculties.forEach(f => { %><option value="<%= f._id %>"><%= f.name %></option><% }); %>
+              </select>
+            </div>
+            <div style="padding-bottom:10px;font-size:24px;color:var(--text-muted);">vs</div>
+            <div class="form-group" style="flex:1;min-width:160px;margin-bottom:0;">
+              <label class="form-label">Faculty 2</label>
+              <select id="compare-f2" class="form-control">
+                <option value="">Select Faculty</option>
+                <% faculties.forEach(f => { %><option value="<%= f._id %>"><%= f.name %></option><% }); %>
+              </select>
+            </div>
+            <button id="compare-btn" class="btn btn-primary" style="margin-bottom:0;">🔍 Compare</button>
+          </div>
+
+          <div id="compare-result" style="display:none;">
+            <canvas id="compareChart" height="200"></canvas>
+            <div id="compare-details" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;"></div>
+          </div>
+          <div id="compare-empty" style="text-align:center;padding:20px;color:var(--text-muted);">
+            <div style="font-size:36px;margin-bottom:8px;">⚖️</div>
+            <p>Select two faculty members to compare their performance</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+const facultyStats = <%- facultyStatsJSON %>;
+const deptStats    = <%- deptStatsJSON %>;
+const subjectData  = <%- subjectHeatmapJSON %>;
+const sentimentData = <%- sentimentJSON %>;
+
+// Faculty bar chart
+const fCtx = document.getElementById('facultyChart');
+if (fCtx && facultyStats.length) {
+  new Chart(fCtx, {
+    type: 'bar',
+    data: {
+      labels: facultyStats.map(f => f.name),
+      datasets: [{
+        label: 'Avg Rating',
+        data: facultyStats.map(f => f.avgRating),
+        backgroundColor: facultyStats.map(f =>
+          f.avgRating >= 4 ? 'rgba(67,233,123,0.6)' :
+          f.avgRating >= 3 ? 'rgba(247,201,72,0.6)' :
+          'rgba(255,71,87,0.6)'
+        ),
+        borderColor: facultyStats.map(f =>
+          f.avgRating >= 4 ? '#43e97b' : f.avgRating >= 3 ? '#f7c948' : '#ff4757'
+        ),
+        borderWidth: 2,
+        borderRadius: 8,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        y: { min: 0, max: 5, grid: { color: 'rgba(255,255,255,0.05)' } }
+      },
+      plugins: { legend: { display: false } }
+    }
+  });
+}
+
+// Department chart
+const dCtx = document.getElementById('deptChart');
+if (dCtx && deptStats.length) {
+  new Chart(dCtx, {
+    type: 'doughnut',
+    data: {
+      labels: deptStats.map(d => d._id || 'Unknown'),
+      datasets: [{
+        data: deptStats.map(d => d.avgRating?.toFixed(2)),
+        backgroundColor: ['rgba(108,99,255,0.7)','rgba(67,233,123,0.7)','rgba(255,101,132,0.7)','rgba(0,180,219,0.7)','rgba(247,201,72,0.7)'],
+        borderColor: ['#6C63FF','#43e97b','#FF6584','#00B4DB','#f7c948'],
+        borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom' },
+        tooltip: {
+          callbacks: { label: ctx => ` ${ctx.label}: ⭐ ${ctx.raw}` }
+        }
+      }
+    }
+  });
+}
+
+// Faculty comparison
+let compareChart = null;
+document.getElementById('compare-btn').addEventListener('click', async () => {
+  const f1 = document.getElementById('compare-f1').value;
+  const f2 = document.getElementById('compare-f2').value;
+  if (!f1 || !f2 || f1 === f2) {
+    Toast.warning('Select Two Different Faculty', 'Please choose two different faculty members');
+    return;
+  }
+  const btn = document.getElementById('compare-btn');
+  btn.innerHTML = '<span class="spinner"></span> Loading...';
+  btn.disabled = true;
+
+  try {
+    const data = await API.get(`/admin/compare-faculty?f1=${f1}&f2=${f2}`);
+    if (!data.success || !data.faculty1 || !data.faculty2) {
+      Toast.error('No Data', 'Not enough data for comparison');
+      return;
+    }
+
+    document.getElementById('compare-empty').style.display = 'none';
+    document.getElementById('compare-result').style.display = 'block';
+
+    const f1d = data.faculty1, f2d = data.faculty2;
+    const labels = ['Avg Rating', 'Teaching', 'Communication', 'Knowledge', 'Lab Support'];
+    const f1vals = [f1d.avgRating, f1d.avgTeaching, f1d.avgComm, f1d.avgKnowledge, f1d.avgLab];
+    const f2vals = [f2d.avgRating, f2d.avgTeaching, f2d.avgComm, f2d.avgKnowledge, f2d.avgLab];
+
+    if (compareChart) compareChart.destroy();
+    compareChart = new Chart(document.getElementById('compareChart'), {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [
+          { label: f1d.name, data: f1vals, backgroundColor: 'rgba(108,99,255,0.6)', borderColor: '#6C63FF', borderWidth: 2, borderRadius: 6 },
+          { label: f2d.name, data: f2vals, backgroundColor: 'rgba(67,233,123,0.6)', borderColor: '#43e97b', borderWidth: 2, borderRadius: 6 }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        scales: { y: { min: 0, max: 5, grid: { color: 'rgba(255,255,255,0.05)' } } },
+        plugins: { legend: { position: 'bottom' } }
+      }
+    });
+
+    const mkCard = (f) => `
+      <div style="padding:16px;background:var(--glass-bg);border:1px solid var(--glass-border);border-radius:14px;">
+        <div style="font-size:15px;font-weight:700;margin-bottom:8px;">${f.name}</div>
+        <div style="font-size:12px;color:var(--text-muted);">${f.department}</div>
+        <div style="margin-top:10px;font-size:22px;font-weight:800;color:var(--warning);">⭐ ${f.avgRating}</div>
+        <div style="margin-top:6px;"><span class="trend-badge ${f.trend}">${f.trend === 'improving' ? '📈' : f.trend === 'declining' ? '📉' : '➡️'} ${f.trend}</span></div>
+        <div style="margin-top:6px;font-size:11px;color:var(--text-muted);">${f.count} reviews</div>
+      </div>`;
+    document.getElementById('compare-details').innerHTML = mkCard(f1d) + mkCard(f2d);
+
+  } catch(err) {
+    Toast.error('Error', err.message);
+  } finally {
+    btn.innerHTML = '🔍 Compare';
+    btn.disabled = false;
+  }
+});
+</script>
+
+<%- include('../partials/scripts') %>

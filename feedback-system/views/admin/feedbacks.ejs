@@ -1,0 +1,151 @@
+<%- include('../partials/head') %>
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+
+  <div class="main-content">
+    <div class="top-header">
+      <div>
+        <div class="header-title">💬 All Feedbacks</div>
+        <div class="header-subtitle"><%= total %> total records</div>
+      </div>
+      <div class="header-actions">
+        <button class="menu-toggle header-btn">☰</button>
+        <a href="/admin/reports" class="btn btn-primary btn-sm">📥 Export Reports</a>
+      </div>
+    </div>
+
+    <div class="page-content fade-in">
+      <!-- Filters -->
+      <div class="glass-card mb-3">
+        <div class="card-body" style="padding:16px;">
+          <form method="GET" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;">
+            <div class="form-group" style="margin:0;flex:1;min-width:140px;">
+              <label class="form-label">Approval</label>
+              <select name="approved" class="form-control" onchange="this.form.submit()">
+                <option value="">All</option>
+                <option value="false" <%= query.approved==='false'?'selected':'' %>>Pending</option>
+                <option value="true" <%= query.approved==='true'?'selected':'' %>>Approved</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin:0;flex:2;min-width:180px;">
+              <label class="form-label">Search Comments</label>
+              <input type="text" name="search" class="form-control" placeholder="Search..." value="<%= query.search||'' %>">
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Search</button>
+            <a href="/admin/feedbacks" class="btn btn-outline btn-sm">Clear</a>
+          </form>
+        </div>
+      </div>
+
+      <div class="glass-card">
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Faculty</th>
+                <th>Subject</th>
+                <th>Rating</th>
+                <th>Comment</th>
+                <th>Sentiment</th>
+                <th>Anonymous</th>
+                <th>Spam</th>
+                <th>Status</th>
+                <th>Date</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% if (feedbacks.length === 0) { %>
+                <tr><td colspan="11" style="text-align:center;padding:40px;color:var(--text-muted);">No feedback found</td></tr>
+              <% } %>
+              <% feedbacks.forEach(fb => { %>
+                <tr>
+                  <td>
+                    <% if (fb.isAnonymous) { %>
+                      <span class="badge badge-gray">🔒 Anon</span>
+                    <% } else { %>
+                      <div style="font-size:13px;font-weight:600;"><%= fb.student?.name || 'N/A' %></div>
+                      <div style="font-size:11px;color:var(--text-muted);"><%= fb.student?.rollNumber || '' %></div>
+                    <% } %>
+                  </td>
+                  <td>
+                    <div style="font-size:13px;font-weight:600;"><%= fb.faculty?.name || 'N/A' %></div>
+                    <div style="font-size:11px;color:var(--text-muted);"><%= fb.faculty?.department %></div>
+                  </td>
+                  <td style="font-size:13px;"><%= fb.subjectName %></td>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:6px;">
+                      <span style="font-size:18px;"><%= fb.emotion %></span>
+                      <strong><%= fb.averageRating %></strong>
+                    </div>
+                  </td>
+                  <td style="max-width:200px;">
+                    <p style="font-size:12px;color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="<%= fb.comment %>">
+                      <%= fb.comment || '(No comment)' %>
+                    </p>
+                    <% if (fb.sentiment?.keywords?.length > 0) { %>
+                      <div style="margin-top:4px;">
+                        <% fb.sentiment.keywords.slice(0,3).forEach(k => { %>
+                          <span class="badge badge-gray" style="font-size:9px;margin-right:2px;"><%= k %></span>
+                        <% }); %>
+                      </div>
+                    <% } %>
+                  </td>
+                  <td>
+                    <span class="badge <%= fb.sentiment?.label==='positive'?'badge-green':fb.sentiment?.label==='negative'?'badge-red':'badge-gray' %>">
+                      <%= fb.sentiment?.label==='positive'?'😊':fb.sentiment?.label==='negative'?'😞':'😐' %> <%= fb.sentiment?.label %>
+                    </span>
+                  </td>
+                  <td>
+                    <span class="badge <%= fb.isAnonymous?'badge-purple':'badge-gray' %>">
+                      <%= fb.isAnonymous?'🔒 Yes':'👤 No' %>
+                    </span>
+                  </td>
+                  <td>
+                    <span class="badge <%= fb.isSpam?'badge-red':'badge-green' %>">
+                      <%= fb.isSpam?'🚫 Spam':'✅ Clean' %>
+                    </span>
+                    <% if (fb.spamScore > 0) { %>
+                      <div style="font-size:9px;color:var(--text-muted);margin-top:2px;"><%= Math.round(fb.spamScore*100) %>% score</div>
+                    <% } %>
+                  </td>
+                  <td>
+                    <% if (fb.isApproved) { %>
+                      <span class="badge badge-green">✅ Approved</span>
+                    <% } else { %>
+                      <span class="badge badge-yellow">⏳ Pending</span>
+                    <% } %>
+                  </td>
+                  <td style="font-size:11px;color:var(--text-muted);white-space:nowrap;">
+                    <%= new Date(fb.createdAt).toLocaleDateString() %>
+                  </td>
+                  <td>
+                    <% if (!fb.isApproved && !fb.isSpam) { %>
+                      <button onclick="approveFeedback('<%= fb._id %>', this)" class="btn btn-sm btn-success">✅</button>
+                    <% } %>
+                  </td>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        <% if (pages > 1) { %>
+          <div style="padding:16px;">
+            <div class="pagination">
+              <% for(let i=1; i<=pages; i++) { %>
+                <a href="?page=<%= i %>&approved=<%= query.approved||'' %>&search=<%= query.search||'' %>"
+                   class="page-btn <%= page===i?'active':'' %>"><%= i %></a>
+              <% } %>
+            </div>
+          </div>
+        <% } %>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/scripts') %>

@@ -1,0 +1,97 @@
+<%- include('../partials/head') %>
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+
+  <div class="main-content">
+    <div class="top-header">
+      <div>
+        <div class="header-title">👤 My Profile</div>
+        <div class="header-subtitle">Manage your account details</div>
+      </div>
+      <div class="header-actions">
+        <button class="menu-toggle header-btn">☰</button>
+      </div>
+    </div>
+
+    <div class="page-content fade-in">
+      <% if (success) { %><div class="alert alert-success" data-auto-dismiss="4000">✅ <%= success %></div><% } %>
+      <% if (error) { %><div class="alert alert-error" data-auto-dismiss="5000">❌ <%= error %></div><% } %>
+
+      <div style="max-width:600px;margin:0 auto;">
+        <!-- Avatar Card -->
+        <div class="glass-card mb-3" style="text-align:center;padding:32px;">
+          <div style="width:80px;height:80px;border-radius:24px;background:linear-gradient(135deg,var(--primary),var(--secondary));display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:800;color:white;margin:0 auto 16px;">
+            <%= user.name.charAt(0).toUpperCase() %>
+          </div>
+          <h2 style="font-size:20px;font-weight:800;"><%= user.name %></h2>
+          <p style="color:var(--text-muted);font-size:13px;margin-top:4px;"><%= user.email %></p>
+          <div style="margin-top:12px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+            <span class="badge badge-green">🎓 Student</span>
+            <% if (user.department) { %><span class="badge badge-blue"><%= user.department %></span><% } %>
+            <% if (user.year) { %><span class="badge badge-yellow">Year <%= user.year %></span><% } %>
+          </div>
+
+          <!-- Badges -->
+          <% if (user.badges && user.badges.length > 0) { %>
+            <div style="margin-top:16px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+              <% user.badges.forEach(b => { %>
+                <span title="<%= b.name %>" style="font-size:24px;" class="pulse"><%= b.icon %></span>
+              <% }); %>
+            </div>
+          <% } %>
+        </div>
+
+        <!-- Edit Form -->
+        <div class="glass-card">
+          <div class="card-header">
+            <div class="card-title"><div class="icon">✏️</div> Edit Profile</div>
+          </div>
+          <div class="card-body">
+            <form action="/student/profile" method="POST">
+              <div class="grid-2">
+                <div class="form-group">
+                  <label class="form-label">Full Name</label>
+                  <input type="text" name="name" class="form-control" value="<%= user.name %>" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Email (read-only)</label>
+                  <input type="email" class="form-control" value="<%= user.email %>" disabled>
+                </div>
+              </div>
+              <div class="grid-2">
+                <div class="form-group">
+                  <label class="form-label">Department</label>
+                  <select name="department" class="form-control">
+                    <option value="">Select...</option>
+                    <% ['Computer Science','Electronics Engineering','Mechanical Engineering','Information Technology','Civil Engineering'].forEach(d => { %>
+                      <option value="<%= d %>" <%= user.department===d?'selected':'' %>><%= d %></option>
+                    <% }); %>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Roll Number</label>
+                  <input type="text" name="rollNumber" class="form-control" value="<%= user.rollNumber||'' %>" placeholder="e.g. CS2021001">
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Year</label>
+                <select name="year" class="form-control">
+                  <option value="">Select Year</option>
+                  <% for(let i=1;i<=4;i++) { %>
+                    <option value="<%= i %>" <%= user.year===i?'selected':'' %>>Year <%= i %></option>
+                  <% } %>
+                </select>
+              </div>
+              <div style="display:flex;gap:12px;justify-content:flex-end;margin-top:8px;">
+                <a href="/student/dashboard" class="btn btn-outline">Cancel</a>
+                <button type="submit" class="btn btn-primary">💾 Save Changes</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/scripts') %>

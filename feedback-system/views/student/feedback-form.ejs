@@ -1,0 +1,548 @@
+<%- include('../partials/head') %>
+
+<style>
+/* ── Voice Recorder ── */
+.voice-panel {
+  background: rgba(255,255,255,0.04);
+  border: 2px dashed var(--glass-border);
+  border-radius: 18px;
+  padding: 24px;
+  transition: all 0.3s ease;
+}
+.voice-panel.listening {
+  border-color: var(--danger);
+  background: rgba(255,71,87,0.06);
+  box-shadow: 0 0 0 4px rgba(255,71,87,0.1);
+}
+.voice-panel.has-text {
+  border-color: var(--accent);
+  border-style: solid;
+  background: rgba(67,233,123,0.05);
+}
+.mic-btn {
+  width: 64px; height: 64px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  border: none;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px;
+  margin: 0 auto 14px;
+  transition: all 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  box-shadow: 0 6px 20px rgba(108,99,255,0.4);
+}
+.mic-btn:hover         { transform: scale(1.08); box-shadow: 0 10px 28px rgba(108,99,255,0.5); }
+.mic-btn.listening     { background: linear-gradient(135deg,var(--danger),#ff6b81); box-shadow: 0 6px 20px rgba(255,71,87,0.5); animation: micPulse 1.2s ease-in-out infinite; }
+.mic-btn.processing    { background: linear-gradient(135deg,var(--warning),#f9a825); animation: micSpin 1s linear infinite; }
+@keyframes micPulse    { 0%,100%{box-shadow:0 0 0 0 rgba(255,71,87,0.5),0 6px 20px rgba(255,71,87,0.4)}50%{box-shadow:0 0 0 16px rgba(255,71,87,0),0 6px 20px rgba(255,71,87,0.4)} }
+@keyframes micSpin     { to { transform: rotate(360deg); } }
+.voice-waves           { display:flex;align-items:flex-end;justify-content:center;gap:3px;height:28px;margin:10px auto;opacity:0;transition:opacity 0.3s; }
+.voice-waves.active    { opacity:1; }
+.voice-wave-bar        { width:4px;border-radius:4px;background:var(--danger);min-height:4px;animation:waveBar 0.6s ease-in-out infinite alternate; }
+.voice-wave-bar:nth-child(1){animation-delay:0s}.voice-wave-bar:nth-child(2){animation-delay:.1s}
+.voice-wave-bar:nth-child(3){animation-delay:.2s}.voice-wave-bar:nth-child(4){animation-delay:.3s}
+.voice-wave-bar:nth-child(5){animation-delay:.2s}.voice-wave-bar:nth-child(6){animation-delay:.1s}
+.voice-wave-bar:nth-child(7){animation-delay:0s}
+@keyframes waveBar     { from{height:4px} to{height:24px} }
+.transcript-box        { background:rgba(255,255,255,0.05);border:1px solid var(--glass-border);border-radius:12px;padding:14px 16px;font-size:13px;color:var(--text-secondary);min-height:60px;margin-top:14px;line-height:1.6;font-style:italic;display:none;position:relative; }
+.transcript-box.show   { display:block; }
+.transcript-box .interim{ color:var(--text-muted); }
+.voice-action-row      { display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap; }
+.sentiment-live        { margin-top:10px;padding:8px 14px;border-radius:10px;font-size:12px;font-weight:600;display:none;align-items:center;gap:8px;background:rgba(108,99,255,0.08);border:1px solid rgba(108,99,255,0.2); }
+.sentiment-live.show   { display:flex; }
+.no-speech-banner      { background:rgba(247,201,72,0.1);border:1px solid rgba(247,201,72,0.3);border-radius:10px;padding:10px 14px;font-size:12px;color:var(--warning);display:none; }
+
+/* Subject loading state */
+.subject-loading { display:none;align-items:center;gap:8px;font-size:12px;color:var(--text-muted);padding:8px 0; }
+.subject-loading.show { display:flex; }
+.subject-empty   { display:none;font-size:12px;color:var(--warning);padding:8px 0; }
+.subject-empty.show   { display:block; }
+</style>
+
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+
+  <div class="main-content">
+    <div class="top-header">
+      <div>
+        <div class="header-title">✏️ Submit Feedback</div>
+        <div class="header-subtitle">Share your honest experience about your faculty</div>
+      </div>
+      <div class="header-actions">
+        <button class="menu-toggle header-btn">☰</button>
+        <div class="lang-toggle">
+          <button class="lang-btn active" data-lang="en">EN</button>
+          <button class="lang-btn" data-lang="ta">தமிழ்</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="page-content fade-in">
+      <% if (error) { %><div class="alert alert-error" data-auto-dismiss="5000">❌ <%= error %></div><% } %>
+      <% if (success) { %><div class="alert alert-success" data-auto-dismiss="4000">✅ <%= success %></div><% } %>
+
+      <div style="max-width:780px;margin:0 auto;">
+        <form action="/student/feedback" method="POST" enctype="multipart/form-data" id="feedback-form">
+
+          <!-- ── Faculty & Subject ── -->
+          <div class="glass-card mb-3">
+            <div class="card-header">
+              <div class="card-title"><div class="icon">🎯</div> Select Faculty & Subject</div>
+            </div>
+            <div class="card-body">
+              <div class="grid-2">
+
+                <!-- Faculty dropdown -->
+                <div class="form-group">
+                  <label class="form-label" data-i18n="lbl-faculty">Select Faculty</label>
+                  <select name="facultyId" class="form-control" required id="faculty-select">
+                    <option value="">— Choose Faculty —</option>
+                    <% faculties.forEach(f => { %>
+                      <option value="<%= f._id %>"><%= f.name %> (<%= f.department %>)</option>
+                    <% }); %>
+                  </select>
+                </div>
+
+                <!-- Subject dropdown — filtered by faculty -->
+                <div class="form-group">
+                  <label class="form-label" data-i18n="lbl-subject">Select Subject</label>
+                  <select name="subjectId" class="form-control" required id="subject-select" disabled>
+                    <option value="">— Select faculty first —</option>
+                  </select>
+                  <div class="subject-loading" id="subject-loading">
+                    <span class="spinner"></span> Loading subjects...
+                  </div>
+                  <div class="subject-empty" id="subject-empty">
+                    ⚠️ No subjects found for this faculty. Contact admin.
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+
+          <!-- ── Star Ratings ── -->
+          <div class="glass-card mb-3">
+            <div class="card-header">
+              <div class="card-title"><div class="icon">⭐</div> Rate Your Experience</div>
+              <div id="emotion-display" style="font-size:34px;transition:all 0.3s ease;">😐</div>
+            </div>
+            <div class="card-body">
+              <% const ratingFields = [
+                { name:'subjectKnowledge', label:'Subject Knowledge', i18n:'lbl-subject-knowledge', icon:'📚' },
+                { name:'teachingQuality',  label:'Teaching Quality',  i18n:'lbl-teaching-quality',  icon:'🎓' },
+                { name:'communication',    label:'Communication',     i18n:'lbl-communication',     icon:'💬' },
+                { name:'labSupport',       label:'Lab Support',       i18n:'lbl-lab-support',       icon:'🔬' },
+                { name:'overallRating',    label:'Overall Rating',    i18n:'lbl-overall',           icon:'🏆' }
+              ]; %>
+              <% ratingFields.forEach(field => { %>
+                <div class="rating-group">
+                  <div class="rating-label">
+                    <span><%= field.icon %> <span data-i18n="<%= field.i18n %>"><%= field.label %></span></span>
+                    <span class="rating-value" id="val-<%= field.name %>">—/5</span>
+                  </div>
+                  <div class="star-rating">
+                    <% for(let i=5;i>=1;i--){ %>
+                      <input type="radio" name="<%= field.name %>" id="<%= field.name %>-<%= i %>" value="<%= i %>" required>
+                      <label for="<%= field.name %>-<%= i %>">★</label>
+                    <% } %>
+                  </div>
+                </div>
+              <% }); %>
+            </div>
+          </div>
+
+          <!-- ── Written Comment ── -->
+          <div class="glass-card mb-3">
+            <div class="card-header">
+              <div class="card-title"><div class="icon">💭</div> Written Feedback</div>
+            </div>
+            <div class="card-body">
+              <div class="form-group">
+                <label class="form-label" data-i18n="lbl-comment">Comments & Suggestions</label>
+                <textarea name="comment" id="comment-field" class="form-control" rows="4"
+                  placeholder="Share your experience, suggestions for improvement..." maxlength="2000"></textarea>
+                <div style="display:flex;justify-content:space-between;margin-top:5px;">
+                  <span class="form-hint">AI will analyse the sentiment of your comment.</span>
+                  <span id="char-count" style="font-size:11px;color:var(--text-muted);">0 / 2000</span>
+                </div>
+              </div>
+              <div id="sentiment-preview" style="display:none;margin-top:10px;padding:10px 14px;border-radius:10px;background:var(--glass-bg);border:1px solid var(--glass-border);">
+                <span style="font-size:12px;color:var(--text-muted);">🤖 Detected Sentiment:</span>
+                <span id="sentiment-label" style="font-size:13px;font-weight:700;margin-left:6px;"></span>
+              </div>
+              <!-- Anonymous -->
+              <div style="display:flex;align-items:center;gap:12px;margin-top:16px;padding:14px;background:rgba(108,99,255,0.06);border-radius:12px;border:1px solid rgba(108,99,255,0.15);">
+                <input type="checkbox" name="isAnonymous" value="true" id="anon-check"
+                  style="width:18px;height:18px;cursor:pointer;accent-color:var(--primary);">
+                <label for="anon-check" style="cursor:pointer;font-size:14px;">
+                  <strong data-i18n="lbl-anonymous">Submit Anonymously</strong>
+                  <span style="display:block;font-size:11px;color:var(--text-muted);">Your name will not be shown to the faculty</span>
+                </label>
+                <span style="margin-left:auto;font-size:22px;">🔒</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- ── AI Voice Feedback ── -->
+          <div class="glass-card mb-3">
+            <div class="card-header">
+              <div class="card-title"><div class="icon">🎙</div> AI Voice Feedback</div>
+              <span class="badge badge-purple">🤖 Speech-to-Text AI</span>
+            </div>
+            <div class="card-body">
+              <div class="no-speech-banner" id="no-speech-banner">
+                ⚠️ Your browser does not support Speech Recognition. Use <strong>Chrome</strong> or <strong>Edge</strong>.
+              </div>
+              <div class="voice-panel" id="voice-panel">
+                <div style="text-align:center;">
+                  <button type="button" id="mic-btn" class="mic-btn" title="Click to start / stop">🎙</button>
+                  <div class="voice-waves" id="voice-waves">
+                    <% for(let i=0;i<7;i++){ %><div class="voice-wave-bar" style="height:<%= [6,14,20,26,20,14,6][i] %>px;"></div><% } %>
+                  </div>
+                  <div id="voice-status"    style="font-size:13px;color:var(--text-muted);margin-top:4px;">Click the mic to speak your feedback</div>
+                  <div id="voice-lang-hint" style="font-size:11px;color:var(--text-muted);margin-top:3px;">Supports English &amp; Tamil</div>
+                </div>
+                <div class="transcript-box" id="transcript-box">
+                  <span id="final-transcript"></span><span class="interim" id="interim-transcript"></span>
+                </div>
+                <div class="sentiment-live" id="voice-sentiment">
+                  <span id="voice-sent-emoji">😐</span>
+                  <span id="voice-sent-label" style="color:var(--text-secondary);"></span>
+                  <span id="voice-sent-conf"  style="color:var(--text-muted);font-size:10px;margin-left:auto;"></span>
+                </div>
+                <div class="voice-action-row" id="voice-actions" style="display:none;">
+                  <button type="button" id="use-transcript-btn"    class="btn btn-success btn-sm">✅ Use as Comment</button>
+                  <button type="button" id="append-transcript-btn" class="btn btn-outline btn-sm">➕ Append to Comment</button>
+                  <button type="button" id="clear-transcript-btn"  class="btn btn-danger btn-sm">🗑 Clear</button>
+                </div>
+              </div>
+              <input type="hidden" name="voiceTranscript" id="voice-transcript-input">
+              <input type="hidden" name="language"        id="lang-input" value="en">
+            </div>
+          </div>
+
+          <!-- ── File Attachment ── -->
+          <div class="glass-card mb-3">
+            <div class="card-header">
+              <div class="card-title"><div class="icon">📎</div> Attach Files <span style="font-size:11px;color:var(--text-muted);font-weight:400;">(optional)</span></div>
+            </div>
+            <div class="card-body">
+              <div class="upload-zone">
+                <input type="file" name="files" id="file-input" multiple accept="image/*,.pdf" style="display:none;">
+                <div class="upload-icon">☁️</div>
+                <p><strong>Click to upload</strong> or drag & drop</p>
+                <p style="font-size:11px;color:var(--text-muted);">Images, PDFs — up to 5 MB (max 3 files)</p>
+                <div class="file-preview mt-2"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ── Submit ── -->
+          <div style="display:flex;gap:12px;justify-content:flex-end;margin-top:24px;">
+            <a href="/student/dashboard" class="btn btn-outline">Cancel</a>
+            <button type="submit" class="btn btn-primary btn-lg" id="submit-btn">
+              🚀 <span data-i18n="btn-submit">Submit Feedback</span>
+            </button>
+          </div>
+
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Faculty→Subject map from server ──
+const FACULTY_SUBJECTS = <%- facultySubjectsMap %>;
+const ratingNames = ['subjectKnowledge','teachingQuality','communication','labSupport','overallRating'];
+
+// ════════════════════════════════
+//  FACULTY SELECT → FILTER SUBJECTS
+// ════════════════════════════════
+const facultySelect  = document.getElementById('faculty-select');
+const subjectSelect  = document.getElementById('subject-select');
+const subjectLoading = document.getElementById('subject-loading');
+const subjectEmpty   = document.getElementById('subject-empty');
+
+facultySelect.addEventListener('change', async function () {
+  const facultyId = this.value;
+
+  // Reset subject dropdown
+  subjectSelect.innerHTML = '<option value="">— Loading... —</option>';
+  subjectSelect.disabled  = true;
+  subjectEmpty.classList.remove('show');
+
+  if (!facultyId) {
+    subjectSelect.innerHTML = '<option value="">— Select faculty first —</option>';
+    return;
+  }
+
+  subjectLoading.classList.add('show');
+
+  try {
+    // First check the pre-built map from server
+    let subjects = FACULTY_SUBJECTS[facultyId] || [];
+
+    // If empty, hit the AJAX endpoint to sync & fetch
+    if (subjects.length === 0) {
+      const resp = await fetch('/student/subjects/' + facultyId, {
+        credentials: 'include',
+        headers: { 'Accept': 'application/json' }
+      });
+      const data = await resp.json();
+      if (data.success) subjects = data.subjects || [];
+    }
+
+    subjectSelect.innerHTML = '<option value="">— Choose Subject —</option>';
+
+    if (subjects.length === 0) {
+      subjectSelect.innerHTML = '<option value="">— No subjects available —</option>';
+      subjectEmpty.classList.add('show');
+    } else {
+      subjects.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value       = s._id;
+        opt.textContent = s.name + (s.code ? ' (' + s.code + ')' : '');
+        subjectSelect.appendChild(opt);
+      });
+      subjectSelect.disabled = false;
+      Toast.success('Subjects Loaded', subjects.length + ' subject(s) available');
+    }
+  } catch (err) {
+    subjectSelect.innerHTML = '<option value="">— Error loading subjects —</option>';
+    Toast.error('Error', 'Could not load subjects. Please try again.');
+    console.error(err);
+  } finally {
+    subjectLoading.classList.remove('show');
+  }
+});
+
+// ════════════════════════════════
+//  EMOTION INDICATOR
+// ════════════════════════════════
+ratingNames.forEach(name => {
+  document.querySelectorAll('input[name="' + name + '"]').forEach(input => {
+    input.addEventListener('change', () => {
+      document.getElementById('val-' + name).textContent = input.value + '/5';
+      updateEmotion();
+    });
+  });
+});
+
+function updateEmotion() {
+  let total = 0, count = 0;
+  ratingNames.forEach(r => {
+    const checked = document.querySelector('input[name="' + r + '"]:checked');
+    if (checked) { total += parseInt(checked.value); count++; }
+  });
+  if (!count) return;
+  const avg = total / count;
+  const el  = document.getElementById('emotion-display');
+  el.textContent = avg >= 4.5 ? '🤩' : avg >= 4 ? '😊' : avg >= 3 ? '😐' : avg >= 2 ? '😕' : '😞';
+}
+
+// ════════════════════════════════
+//  CHARACTER COUNT + SENTIMENT
+// ════════════════════════════════
+const POS_WORDS = ['excellent','amazing','wonderful','fantastic','great','good','best','outstanding','helpful','clear','engaging','knowledgeable','inspiring','perfect','satisfied','love','appreciate'];
+const NEG_WORDS = ['bad','poor','terrible','awful','horrible','worst','boring','unclear','confusing','not helpful','unprepared','rude','late','unfair','fail','problem','issue','lacks','absent','slow'];
+
+function detectSentiment(text) {
+  const lower = text.toLowerCase();
+  let pos = 0, neg = 0;
+  POS_WORDS.forEach(w => { if (lower.includes(w)) pos++; });
+  NEG_WORDS.forEach(w => { if (lower.includes(w)) neg++; });
+  if (pos > neg) return { label:'positive', emoji:'😊', color:'var(--accent)' };
+  if (neg > pos) return { label:'negative', emoji:'😞', color:'var(--danger)' };
+  return { label:'neutral', emoji:'😐', color:'var(--text-muted)' };
+}
+
+document.getElementById('comment-field')?.addEventListener('input', function () {
+  document.getElementById('char-count').textContent = this.value.length + ' / 2000';
+  if (this.value.length > 10) {
+    const s  = detectSentiment(this.value);
+    const el = document.getElementById('sentiment-label');
+    el.textContent = s.emoji + ' ' + s.label;
+    el.style.color = s.color;
+    document.getElementById('sentiment-preview').style.display = 'block';
+  } else {
+    document.getElementById('sentiment-preview').style.display = 'none';
+  }
+});
+
+// ════════════════════════════════
+//  AI VOICE — Web Speech API
+// ════════════════════════════════
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (!SpeechRecognition) {
+  document.getElementById('no-speech-banner').style.display = 'block';
+  document.getElementById('mic-btn').disabled = true;
+  document.getElementById('mic-btn').style.opacity = '0.4';
+} else {
+  initVoiceRecorder();
+}
+
+function initVoiceRecorder() {
+  const recognition       = new SpeechRecognition();
+  recognition.continuous  = true;
+  recognition.interimResults = true;
+  recognition.maxAlternatives = 1;
+  recognition.lang        = 'en-IN';
+
+  let isListening = false;
+  let finalText   = '';
+  let currentLang = 'en';
+
+  const micBtn         = document.getElementById('mic-btn');
+  const voicePanel     = document.getElementById('voice-panel');
+  const voiceWaves     = document.getElementById('voice-waves');
+  const voiceStatus    = document.getElementById('voice-status');
+  const transcriptBox  = document.getElementById('transcript-box');
+  const finalSpan      = document.getElementById('final-transcript');
+  const interimSpan    = document.getElementById('interim-transcript');
+  const voiceActions   = document.getElementById('voice-actions');
+  const voiceSent      = document.getElementById('voice-sentiment');
+  const sentEmoji      = document.getElementById('voice-sent-emoji');
+  const sentLabel      = document.getElementById('voice-sent-label');
+  const sentConf       = document.getElementById('voice-sent-conf');
+  const transcriptInput= document.getElementById('voice-transcript-input');
+
+  document.querySelectorAll('.lang-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      currentLang = btn.dataset.lang;
+      document.getElementById('lang-input').value = currentLang;
+      recognition.lang = currentLang === 'ta' ? 'ta-IN' : 'en-IN';
+    });
+  });
+
+  micBtn.addEventListener('click', () => { isListening ? stopListening() : startListening(); });
+
+  function startListening() {
+    try {
+      recognition.start();
+      isListening = true;
+      micBtn.textContent = '⏹';
+      micBtn.classList.add('listening');
+      voicePanel.classList.add('listening');
+      voiceWaves.classList.add('active');
+      voiceStatus.textContent = currentLang === 'ta' ? '🔴 கேட்கிறது...' : '🔴 Listening... speak now';
+      voiceStatus.style.color = 'var(--danger)';
+      transcriptBox.classList.add('show');
+    } catch(e) {
+      Toast.error('Microphone Error', 'Could not access microphone.');
+    }
+  }
+
+  function stopListening() {
+    recognition.stop();
+    isListening = false;
+    micBtn.textContent = '🎙';
+    micBtn.classList.remove('listening','processing');
+    voicePanel.classList.remove('listening');
+    voiceWaves.classList.remove('active');
+    voiceStatus.textContent = '✅ Recording complete';
+    voiceStatus.style.color = 'var(--accent)';
+  }
+
+  recognition.onresult = (event) => {
+    let interim = '';
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const t = event.results[i][0].transcript;
+      if (event.results[i].isFinal) finalText += t + ' ';
+      else interim += t;
+    }
+    finalSpan.textContent   = finalText;
+    interimSpan.textContent = interim;
+    transcriptInput.value   = finalText.trim();
+    const full = (finalText + interim).trim();
+    if (full.length > 8) {
+      const s = detectSentiment(full);
+      sentEmoji.textContent = s.emoji;
+      sentLabel.textContent = 'Detected: ' + s.label + ' tone';
+      sentLabel.style.color = s.color;
+      sentConf.textContent  = full.split(' ').length + ' words';
+      voiceSent.classList.add('show');
+      voicePanel.classList.add('has-text');
+      voiceActions.style.display = 'flex';
+    }
+  };
+
+  document.getElementById('use-transcript-btn')?.addEventListener('click', () => {
+    const cf = document.getElementById('comment-field');
+    cf.value = finalText.trim();
+    cf.dispatchEvent(new Event('input'));
+    Toast.success('Voice Used', 'Transcript copied to comment');
+    voiceStatus.textContent = '✅ Transcript applied';
+  });
+  document.getElementById('append-transcript-btn')?.addEventListener('click', () => {
+    const cf = document.getElementById('comment-field');
+    cf.value = (cf.value.trim() ? cf.value.trim() + ' ' : '') + finalText.trim();
+    cf.dispatchEvent(new Event('input'));
+    Toast.info('Voice Appended', 'Transcript added to comment');
+  });
+  document.getElementById('clear-transcript-btn')?.addEventListener('click', () => {
+    finalText = '';
+    finalSpan.textContent = interimSpan.textContent = transcriptInput.value = '';
+    transcriptBox.classList.remove('show');
+    voiceActions.style.display = 'none';
+    voiceSent.classList.remove('show');
+    voicePanel.classList.remove('has-text');
+    voiceStatus.textContent = 'Click the mic to speak your feedback';
+    voiceStatus.style.color = 'var(--text-muted)';
+  });
+
+  recognition.onerror = (event) => {
+    const msgs = {
+      'not-allowed':  'Microphone permission denied.',
+      'no-speech':    'No speech detected. Please try again.',
+      'network':      'Network error. Check your connection.',
+      'audio-capture':'No microphone found.'
+    };
+    Toast.error('Voice Error', msgs[event.error] || 'Error: ' + event.error);
+    stopListening();
+  };
+
+  recognition.onend = () => {
+    if (isListening) { try { recognition.start(); } catch(e) { stopListening(); } }
+  };
+}
+
+// ════════════════════════════════
+//  LANGUAGE TOGGLE
+// ════════════════════════════════
+document.querySelectorAll('.lang-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.getElementById('lang-input').value = btn.dataset.lang;
+  });
+});
+
+// ════════════════════════════════
+//  FORM SUBMIT VALIDATION
+// ════════════════════════════════
+document.getElementById('feedback-form')?.addEventListener('submit', function(e) {
+  const faculty = facultySelect.value;
+  const subject = subjectSelect.value;
+  if (!faculty) {
+    e.preventDefault();
+    Toast.error('Required', 'Please select a faculty member');
+    return;
+  }
+  if (!subject) {
+    e.preventDefault();
+    Toast.error('Required', 'Please select a subject');
+    return;
+  }
+  const hasRatings = ratingNames.every(n => document.querySelector('input[name="' + n + '"]:checked'));
+  if (!hasRatings) {
+    e.preventDefault();
+    Toast.error('Required', 'Please rate all 5 categories');
+    return;
+  }
+  const btn = document.getElementById('submit-btn');
+  btn.innerHTML = '<span class="spinner"></span> Submitting...';
+  btn.disabled  = true;
+});
+</script>
+
+<%- include('../partials/scripts') %>

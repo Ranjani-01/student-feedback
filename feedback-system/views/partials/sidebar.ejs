@@ -1,0 +1,56 @@
+<% const role = user ? user.role : ''; %>
+<div class="sidebar" id="sidebar">
+  <!-- Logo -->
+  <div class="sidebar-logo">
+    <div class="logo-icon">🎓</div>
+    <div>
+      <div class="logo-text">SFMS</div>
+      <span class="logo-sub">Feedback System</span>
+    </div>
+  </div>
+
+  <!-- Navigation -->
+  <nav class="sidebar-nav">
+
+    <% if (role === 'admin') { %>
+      <div class="nav-section-title">Main</div>
+      <a href="/admin/dashboard"         class="nav-item"><span class="nav-icon">📊</span> Dashboard</a>
+      <a href="/admin/feedbacks"         class="nav-item"><span class="nav-icon">💬</span> All Feedbacks</a>
+      <a href="/admin/analytics"         class="nav-item"><span class="nav-icon">📈</span> Analytics</a>
+
+      <div class="nav-section-title">Management</div>
+      <a href="/admin/users?role=student" class="nav-item"><span class="nav-icon">🎓</span> Students</a>
+      <a href="/admin/users?role=faculty" class="nav-item"><span class="nav-icon">👨‍🏫</span> Faculty</a>
+      <a href="/admin/subjects"           class="nav-item"><span class="nav-icon">📚</span> Subjects</a>
+
+      <div class="nav-section-title">Reports</div>
+      <a href="/admin/reports"            class="nav-item"><span class="nav-icon">📥</span> Download Reports</a>
+
+    <% } else if (role === 'faculty') { %>
+      <div class="nav-section-title">Main</div>
+      <a href="/faculty/dashboard" class="nav-item"><span class="nav-icon">🏠</span> Dashboard</a>
+      <a href="/faculty/feedback"  class="nav-item"><span class="nav-icon">💬</span> My Feedback</a>
+
+    <% } else if (role === 'student') { %>
+      <div class="nav-section-title">Main</div>
+      <a href="/student/dashboard" class="nav-item"><span class="nav-icon">🏠</span> Dashboard</a>
+      <a href="/student/feedback"  class="nav-item"><span class="nav-icon">✏️</span> Submit Feedback</a>
+      <a href="/student/profile"   class="nav-item"><span class="nav-icon">👤</span> My Profile</a>
+    <% } %>
+
+  </nav>
+
+  <!-- User Card -->
+  <div class="sidebar-footer">
+    <div class="user-card">
+      <div class="user-avatar"><%= user ? user.name.charAt(0).toUpperCase() : '?' %></div>
+      <div class="user-info">
+        <div class="user-name"><%= user ? user.name : 'Guest' %></div>
+        <div class="user-role"><%= user ? user.role : '' %></div>
+      </div>
+    </div>
+    <a href="/auth/logout" class="btn btn-outline btn-full mt-2" style="font-size:12px;padding:8px;">
+      🚪 Logout
+    </a>
+  </div>
+</div>

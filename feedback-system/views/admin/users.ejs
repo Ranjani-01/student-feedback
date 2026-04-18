@@ -1,0 +1,275 @@
+<%- include('../partials/head') %>
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+
+  <div class="main-content">
+    <div class="top-header">
+      <div>
+        <div class="header-title">👥 Manage Users</div>
+        <div class="header-subtitle"><%= total %> users found</div>
+      </div>
+      <div class="header-actions">
+        <button class="menu-toggle header-btn">☰</button>
+        <button class="btn btn-primary btn-sm" onclick="openModal('create-modal')">➕ Add User</button>
+      </div>
+    </div>
+
+    <div class="page-content fade-in">
+      <% if (success) { %><div class="alert alert-success" data-auto-dismiss="4000">✅ <%= success %></div><% } %>
+      <% if (error) { %><div class="alert alert-error" data-auto-dismiss="5000">❌ <%= error %></div><% } %>
+
+      <!-- Filters -->
+      <div class="glass-card mb-3">
+        <div class="card-body" style="padding:16px;">
+          <form method="GET" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;">
+            <div class="form-group" style="margin:0;flex:1;min-width:140px;">
+              <label class="form-label">Role</label>
+              <select name="role" class="form-control" onchange="this.form.submit()">
+                <option value="">All Roles</option>
+                <option value="student" <%= query.role==='student'?'selected':'' %>>Students</option>
+                <option value="faculty" <%= query.role==='faculty'?'selected':'' %>>Faculty</option>
+                <option value="admin" <%= query.role==='admin'?'selected':'' %>>Admins</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin:0;flex:1;min-width:140px;">
+              <label class="form-label">Department</label>
+              <select name="department" class="form-control" onchange="this.form.submit()">
+                <option value="">All Departments</option>
+                <% departments.forEach(d => { %><option value="<%= d %>" <%= query.department===d?'selected':'' %>><%= d %></option><% }); %>
+              </select>
+            </div>
+            <div class="form-group" style="margin:0;flex:2;min-width:180px;">
+              <label class="form-label">Search</label>
+              <input type="text" name="search" class="form-control" placeholder="Search by name or email..." value="<%= query.search||'' %>" data-search-input>
+            </div>
+            <a href="/admin/users" class="btn btn-outline">Clear</a>
+          </form>
+        </div>
+      </div>
+
+      <!-- Users Table -->
+      <div class="glass-card">
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Department</th>
+                <th>Roll / Designation</th>
+                <th>Badges</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% if (users.length === 0) { %>
+                <tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text-muted);">No users found</td></tr>
+              <% } %>
+              <% users.forEach(u => { %>
+                <tr>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:10px;">
+                      <div style="width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,var(--primary),var(--secondary));display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:white;flex-shrink:0;"><%= u.name.charAt(0).toUpperCase() %></div>
+                      <span style="font-weight:600;"><%= u.name %></span>
+                    </div>
+                  </td>
+                  <td style="font-size:12px;color:var(--text-muted);"><%= u.email %></td>
+                  <td>
+                    <span class="badge <%= u.role==='admin'?'badge-purple':u.role==='faculty'?'badge-blue':'badge-green' %>">
+                      <%= u.role==='admin'?'🔑':u.role==='faculty'?'👨‍🏫':'🎓' %> <%= u.role %>
+                    </span>
+                  </td>
+                  <td style="font-size:13px;"><%= u.department || '—' %></td>
+                  <td style="font-size:12px;color:var(--text-muted);"><%= u.rollNumber || u.designation || '—' %></td>
+                  <td>
+                    <% if (u.badges && u.badges.length > 0) { %>
+                      <% u.badges.slice(0,2).forEach(b => { %><span title="<%= b.name %>"><%= b.icon %></span><% }); %>
+                    <% } else { %><span style="color:var(--text-muted);">—</span><% } %>
+                  </td>
+                  <td>
+                    <span class="badge <%= u.isActive ? 'badge-green' : 'badge-red' %>">
+                      <%= u.isActive ? '✅ Active' : '❌ Inactive' %>
+                    </span>
+                  </td>
+                  <td>
+                    <div style="display:flex;gap:6px;">
+                      <button class="btn btn-sm btn-outline" onclick='openEditModal(<%- JSON.stringify({_id:u._id,name:u.name,email:u.email,role:u.role,department:u.department||"",rollNumber:u.rollNumber||"",designation:u.designation||"",isActive:u.isActive,subjects:(u.subjects||[]).join(",")}) %>)'>✏️</button>
+                      <button class="btn btn-sm btn-danger" onclick="confirmDelete('/admin/users/<%= u._id %>', 'Deactivate user <%= u.name %>?')">🗑️</button>
+                    </div>
+                  </td>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        <% if (pages > 1) { %>
+          <div style="padding:16px;">
+            <div class="pagination">
+              <% for(let i=1; i<=pages; i++) { %>
+                <a href="?page=<%= i %>&role=<%= query.role||'' %>&department=<%= query.department||'' %>&search=<%= query.search||'' %>"
+                   class="page-btn <%= page===i?'active':'' %>"><%= i %></a>
+              <% } %>
+            </div>
+          </div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Create User Modal -->
+<div class="modal-overlay" id="create-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">➕ Add New User</span>
+      <span class="modal-close" onclick="closeModal('create-modal')">✕</span>
+    </div>
+    <form action="/admin/users" method="POST">
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Full Name</label>
+          <input type="text" name="name" class="form-control" required placeholder="John Doe">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input type="email" name="email" class="form-control" required placeholder="user@example.com">
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input type="password" name="password" class="form-control" required placeholder="Min 6 chars" minlength="6">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Role</label>
+          <select name="role" class="form-control" required id="create-role">
+            <option value="student">Student</option>
+            <option value="faculty">Faculty</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Department</label>
+          <select name="department" class="form-control">
+            <option value="">Select...</option>
+            <option>Computer Science</option>
+            <option>Electronics Engineering</option>
+            <option>Mechanical Engineering</option>
+            <option>Information Technology</option>
+          </select>
+        </div>
+        <div class="form-group" id="create-roll-wrap">
+          <label class="form-label">Roll Number</label>
+          <input type="text" name="rollNumber" class="form-control" placeholder="e.g. CS2024001">
+        </div>
+      </div>
+      <div class="form-group" id="create-subjects-wrap" style="display:none;">
+        <label class="form-label">Subjects (comma separated)</label>
+        <input type="text" name="subjects" class="form-control" placeholder="e.g. Data Structures, Algorithms">
+      </div>
+      <div class="form-group" id="create-desig-wrap" style="display:none;">
+        <label class="form-label">Designation</label>
+        <input type="text" name="designation" class="form-control" placeholder="e.g. Professor">
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('create-modal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create User</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit User Modal -->
+<div class="modal-overlay" id="edit-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">✏️ Edit User</span>
+      <span class="modal-close" onclick="closeModal('edit-modal')">✕</span>
+    </div>
+    <form id="edit-form" method="POST">
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Full Name</label>
+          <input type="text" name="name" id="edit-name" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input type="email" name="email" id="edit-email" class="form-control" required>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Department</label>
+          <select name="department" id="edit-dept" class="form-control">
+            <option value="">Select...</option>
+            <option>Computer Science</option>
+            <option>Electronics Engineering</option>
+            <option>Mechanical Engineering</option>
+            <option>Information Technology</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select name="isActive" id="edit-status" class="form-control">
+            <option value="true">Active</option>
+            <option value="false">Inactive</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Subjects (faculty only)</label>
+        <input type="text" name="subjects" id="edit-subjects" class="form-control" placeholder="Comma separated">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Designation (faculty only)</label>
+        <input type="text" name="designation" id="edit-desig" class="form-control">
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('edit-modal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Update User</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+function openEditModal(user) {
+  document.getElementById('edit-name').value = user.name;
+  document.getElementById('edit-email').value = user.email;
+  document.getElementById('edit-dept').value = user.department || '';
+  document.getElementById('edit-status').value = String(user.isActive);
+  document.getElementById('edit-subjects').value = user.subjects || '';
+  document.getElementById('edit-desig').value = user.designation || '';
+  document.getElementById('edit-form').action = `/admin/users/${user._id}`;
+  openModal('edit-modal');
+}
+
+// Show/hide faculty fields based on role
+document.getElementById('create-role')?.addEventListener('change', function() {
+  const isFaculty = this.value === 'faculty';
+  document.getElementById('create-subjects-wrap').style.display = isFaculty ? 'block' : 'none';
+  document.getElementById('create-desig-wrap').style.display = isFaculty ? 'block' : 'none';
+});
+
+// Close modal on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) overlay.classList.remove('open');
+  });
+});
+</script>
+
+<%- include('../partials/scripts') %>

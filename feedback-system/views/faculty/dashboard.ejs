@@ -1,0 +1,236 @@
+<%- include('../partials/head') %>
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+
+  <div class="main-content">
+    <div class="top-header">
+      <div>
+        <div class="header-title">👨‍🏫 Faculty Dashboard</div>
+        <div class="header-subtitle">Welcome, <%= user.name %>!</div>
+      </div>
+      <div class="header-actions">
+        <button class="menu-toggle header-btn">☰</button>
+      </div>
+    </div>
+
+    <div class="page-content fade-in">
+      <% if (success) { %><div class="alert alert-success" data-auto-dismiss="4000">✅ <%= success %></div><% } %>
+
+      <!-- Stats Cards -->
+      <div class="stats-grid">
+        <div class="stat-card purple">
+          <div class="stat-icon">💬</div>
+          <div class="stat-value" data-count="<%= stats.total %>">0</div>
+          <div class="stat-label">Total Reviews</div>
+        </div>
+        <div class="stat-card yellow">
+          <div class="stat-icon">⭐</div>
+          <div class="stat-value" data-count="<%= stats.avgRating %>">0</div>
+          <div class="stat-label">Average Rating</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-icon">
+            <% if (stats.trend === 'improving') { %>📈<% } else if (stats.trend === 'declining') { %>📉<% } else { %>➡️<% } %>
+          </div>
+          <div class="stat-value" style="font-size:18px;margin-top:4px;">
+            <span class="trend-badge <%= stats.trend %>">
+              <% if (stats.trend === 'improving') { %>📈<% } else if (stats.trend === 'declining') { %>📉<% } else { %>➡️<% } %>
+              <%= stats.trend %>
+            </span>
+          </div>
+          <div class="stat-label">Performance Trend</div>
+        </div>
+        <div class="stat-card blue">
+          <div class="stat-icon">🔒</div>
+          <div class="stat-value" data-count="<%= stats.anonymousPercent %>">0</div>
+          <div class="stat-label">Anonymous %</div>
+          <div class="stat-change">
+            <span style="font-size:10px;color:var(--text-muted);">Honesty Meter</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:24px;">
+        <!-- Radar Chart - Rating Breakdown -->
+        <div class="glass-card">
+          <div class="card-header">
+            <div class="card-title"><div class="icon">📊</div> Performance Breakdown</div>
+          </div>
+          <div class="card-body">
+            <canvas id="radarChart" height="220"></canvas>
+          </div>
+        </div>
+
+        <!-- Trend Chart -->
+        <div class="glass-card">
+          <div class="card-header">
+            <div class="card-title"><div class="icon">📈</div> Rating Trend Over Time</div>
+          </div>
+          <div class="card-body">
+            <canvas id="trendChart" height="220"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:24px;">
+        <!-- Sentiment Analysis -->
+        <div class="glass-card">
+          <div class="card-header">
+            <div class="card-title"><div class="icon">🧠</div> Sentiment Analysis</div>
+          </div>
+          <div class="card-body">
+            <div style="text-align:center;margin-bottom:20px;">
+              <div style="font-size:48px;">
+                <% if (sentimentPercent.positive > 50) { %>😊
+                <% } else if (sentimentPercent.negative > 50) { %>😞
+                <% } else { %>😐<% } %>
+              </div>
+            </div>
+            <div class="sentiment-bars">
+              <div class="sentiment-row">
+                <span class="sentiment-label">😊 Positive</span>
+                <div class="sentiment-bar-wrap"><div class="sentiment-bar positive" style="width:<%= sentimentPercent.positive %>%"></div></div>
+                <span class="sentiment-pct" style="color:var(--accent);"><%= sentimentPercent.positive %>%</span>
+              </div>
+              <div class="sentiment-row">
+                <span class="sentiment-label">😐 Neutral</span>
+                <div class="sentiment-bar-wrap"><div class="sentiment-bar neutral" style="width:<%= sentimentPercent.neutral %>%"></div></div>
+                <span class="sentiment-pct" style="color:#a0aec0;"><%= sentimentPercent.neutral %>%</span>
+              </div>
+              <div class="sentiment-row">
+                <span class="sentiment-label">😞 Negative</span>
+                <div class="sentiment-bar-wrap"><div class="sentiment-bar negative" style="width:<%= sentimentPercent.negative %>%"></div></div>
+                <span class="sentiment-pct" style="color:var(--danger);"><%= sentimentPercent.negative %>%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Improvement Suggestions -->
+        <div class="glass-card">
+          <div class="card-header">
+            <div class="card-title"><div class="icon">💡</div> Smart Suggestions</div>
+            <span class="badge badge-purple">AI Powered</span>
+          </div>
+          <div class="card-body">
+            <% if (suggestions.length === 0) { %>
+              <div class="empty-state" style="padding:20px;">
+                <div class="empty-icon">🌟</div>
+                <p>No improvement areas detected. Keep up the great work!</p>
+              </div>
+            <% } else { %>
+              <div style="display:flex;flex-direction:column;gap:10px;">
+                <% suggestions.forEach(s => { %>
+                  <div style="display:flex;gap:10px;padding:12px;background:rgba(247,201,72,0.08);border:1px solid rgba(247,201,72,0.2);border-radius:10px;">
+                    <span style="font-size:16px;flex-shrink:0;">💡</span>
+                    <span style="font-size:13px;color:var(--text-secondary)"><%= s %></span>
+                  </div>
+                <% }); %>
+              </div>
+            <% } %>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Feedback Comments -->
+      <div class="glass-card">
+        <div class="card-header">
+          <div class="card-title"><div class="icon">💬</div> Recent Student Feedback</div>
+          <a href="/faculty/feedback" class="btn btn-sm btn-outline">View All</a>
+        </div>
+        <div class="card-body" style="display:flex;flex-direction:column;gap:12px;">
+          <% if (feedbacks.length === 0) { %>
+            <div class="empty-state"><div class="empty-icon">📭</div><p>No approved feedback yet</p></div>
+          <% } %>
+          <% feedbacks.forEach(fb => { %>
+            <div class="feedback-card <%= fb.isAnonymous ? 'anonymous' : '' %>">
+              <div style="display:flex;align-items:flex-start;gap:12px;">
+                <div style="font-size:30px;"><%= fb.emotion %></div>
+                <div style="flex:1;">
+                  <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+                    <strong style="font-size:14px;color:var(--warning);">⭐ <%= fb.averageRating %>/5</strong>
+                    <span class="badge <%= fb.sentiment?.label === 'positive' ? 'badge-green' : fb.sentiment?.label === 'negative' ? 'badge-red' : 'badge-gray' %>">
+                      <%= fb.sentiment?.label %>
+                    </span>
+                    <span style="font-size:11px;color:var(--text-muted);">• <%= fb.subject?.name %></span>
+                  </div>
+                  <% if (fb.comment) { %>
+                    <p style="font-size:13px;color:var(--text-secondary);font-style:italic;">"<%= fb.comment %>"</p>
+                  <% } %>
+                  <div style="font-size:11px;color:var(--text-muted);margin-top:6px;">
+                    <%= new Date(fb.createdAt).toLocaleDateString() %>
+                  </div>
+                </div>
+              </div>
+            </div>
+          <% }); %>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+const ratingAvgs = <%- JSON.stringify(ratingAvgs) %>;
+const trendData = <%- trendData %>;
+
+// Radar Chart
+const radarCtx = document.getElementById('radarChart');
+if (radarCtx) {
+  new Chart(radarCtx, {
+    type: 'radar',
+    data: {
+      labels: ['Knowledge', 'Teaching', 'Communication', 'Lab Support', 'Overall'],
+      datasets: [{
+        label: 'Your Ratings',
+        data: [ratingAvgs.subjectKnowledge, ratingAvgs.teachingQuality, ratingAvgs.communication, ratingAvgs.labSupport, ratingAvgs.overallRating],
+        backgroundColor: 'rgba(108,99,255,0.2)',
+        borderColor: '#6C63FF',
+        borderWidth: 2,
+        pointBackgroundColor: '#6C63FF',
+        pointRadius: 4
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: { r: { min: 0, max: 5, beginAtZero: true, grid: { color: 'rgba(255,255,255,0.08)' }, ticks: { stepSize: 1, display: false } } },
+      plugins: { legend: { display: false } }
+    }
+  });
+}
+
+// Trend Chart
+const trendCtx = document.getElementById('trendChart');
+if (trendCtx && trendData.length > 0) {
+  const color = '<%= stats.trend === "improving" ? "#43e97b" : stats.trend === "declining" ? "#ff4757" : "#f7c948" %>';
+  new Chart(trendCtx, {
+    type: 'line',
+    data: {
+      labels: trendData.map(d => d.month),
+      datasets: [{
+        label: 'Avg Rating',
+        data: trendData.map(d => d.avg),
+        borderColor: color,
+        backgroundColor: color + '22',
+        borderWidth: 2.5,
+        fill: true,
+        tension: 0.4,
+        pointBackgroundColor: color,
+        pointRadius: 5
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        y: { min: 0, max: 5, grid: { color: 'rgba(255,255,255,0.05)' } }
+      },
+      plugins: { legend: { display: false } }
+    }
+  });
+}
+</script>
+
+<%- include('../partials/scripts') %>
